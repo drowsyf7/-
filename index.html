@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>나이팅게일 AI 인터뷰</title>
+    <style>
+        @font-face {
+            font-family: 'DungGeunMo';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+        }
+
+        body {
+            margin: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'DungGeunMo', sans-serif;
+            color: #fff;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        #game-container {
+            width: 100vw;
+            max-width: 1280px;
+            aspect-ratio: 16 / 9;
+            position: relative;
+            background-color: #000;
+            background-image: url('bg.png'); 
+            background-size: contain;
+            background-repeat: no-repeat; 
+            background-position: center;
+            box-shadow: 0 0 30px rgba(0,0,0,1);
+            cursor: pointer;
+            transition: background-image 0.5s ease-in-out, filter 2s ease-in-out; 
+        }
+
+        .rpg-panel {
+            background: rgba(15, 10, 5, 0.95);
+            border: 4px solid #5c4033;
+            outline: 2px solid #d89f53;
+            outline-offset: -6px;
+            border-radius: 2px;
+            position: absolute;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        #menu-layer {
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50%;
+            padding: 25px 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+        }
+
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #4a3015;
+            color: #ccc;
+            font-family: inherit;
+            font-size: 1.1vw;
+            padding: 10px 20px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .choice-btn:hover { border-color: #d89f53; color: #fff; background: rgba(255, 255, 255, 0.1); }
+
+        #question-layer {
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 65%;
+            padding: 40px;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 60;
+            text-align: center;
+            font-size: 1.8vw;
+            line-height: 1.7;
+        }
+
+        #dialogue-layer {
+            bottom: 4%; left: 5%;
+            width: 90%; height: 24%;
+            padding: 25px 40px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 40;
+        }
+
+        #text-area { flex: 1; font-size: 1.6vw; line-height: 1.6; }
+        .name-tag { color: #f1c40f; margin-bottom: 5px; display: block; }
+
+        #btn-container {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            min-width: 150px;
+        }
+
+        #talk-btn, #next-btn {
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        #talk-btn {
+            background: #d89f53; border: 2px solid #5c4033; color: #000;
+            font-weight: bold; font-size: 1.4vw;
+            padding: 15px 25px;
+        }
+
+        #talk-btn.end-btn {
+            background: #e74c3c;
+            color: #fff;
+            border-color: #c0392b;
+        }
+
+        #next-btn {
+            background: transparent; border: 2px solid #d89f53; color: #d89f53;
+            font-size: 1.2vw; padding: 10px 20px;
+            display: none; animation: blink 1s infinite;
+        }
+
+        #next-btn:hover { background: rgba(216, 159, 83, 0.2); }
+        @keyframes blink { 50% { border-color: #fff; color: #fff; } }
+
+        /* 발표 종료 레이어: 배경 투명도 살짝 조절 */
+        #final-ending-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.7) 80%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            opacity: 0; 
+            pointer-events: none; 
+            transition: opacity 2s ease-in-out; 
+        }
+
+        .ending-title { 
+            font-size: 4.5vw; 
+            color: #f1c40f; 
+            margin-bottom: 30px; 
+            text-shadow: 2px 2px 15px #000, -2px -2px 15px #000; 
+        }
+        .ending-sub { 
+            font-size: 1.8vw; 
+            color: #ffffff; 
+            margin-bottom: 40px; 
+            text-shadow: 2px 2px 10px #000; 
+        }
+        .team-members { 
+            font-size: 1.7vw; 
+            color: #ffffff; 
+            margin-bottom: 60px; 
+            line-height: 2.2; 
+            text-shadow: 2px 2px 10px #000; 
+        }
+        .team-name {
+            display: block;
+            font-size: 2.2vw;
+            color: #f1c40f; 
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        #restart-btn {
+            background: rgba(0,0,0,0.7); border: 2px solid #d89f53; color: #d89f53;
+            padding: 12px 25px; cursor: pointer; font-family: inherit; font-size: 1.1vw;
+        }
+        #restart-btn:hover { background: #d89f53; color: #000; }
+
+        .click-hint { color: #d89f53; font-size: 1.2vw; margin-top: 30px; animation: blink 1.5s infinite; }
+        .choice-num { border: 1px solid #777; padding: 2px 8px; margin-right: 20px; color: #aaa; font-size: 1vw; }
+    </style>
+</head>
+<body onclick="handleGlobalClick()">
+
+<div id="game-container">
+    <audio id="bgm1" src="bgm.mp3" loop></audio>
+    <audio id="bgm2" src="bgm2.mp3" loop></audio>
+    <audio id="bgm3" src="bgm3.mp3" loop></audio>
+    <audio id="bgm4" src="bgm4.mp3" loop></audio>
+    <audio id="bgm5" src="bgm5.mp3" loop></audio>
+    <audio id="bgm6" src="bgm6.mp3" loop></audio>
+    <audio id="bgm7" src="bgm7.mp3" loop></audio>
+    <audio id="sfx-choice" src="choice.mp3"></audio>
+
+    <div id="menu-layer" class="rpg-panel">
+        <div style="color: #d89f53; text-align: center; margin-bottom: 10px;">무엇을 물어볼까?</div>
+        <button class="choice-btn" onclick="ask(1)"><span class="choice-num">1</span> 전장에서의 가장 강렬한 기억은 무엇입니까?</button>
+        <button class="choice-btn" onclick="ask(2)"><span class="choice-num">2</span> 가족의 지지가 당신에게 어떤 영향을 주었습니까?</button>
+        <button class="choice-btn" onclick="ask(3)"><span class="choice-num">3</span> 현대 의료에서도 간호사의 핵심 역할은 무엇입니까?</button>
+        <button class="choice-btn" onclick="ask(4)"><span class="choice-num">4</span> 21세기의 램프는 무엇인가요?</button>
+        <button class="choice-btn" onclick="ask(5)"><span class="choice-num">5</span> 원칙과 환자의 마지막 소원 중 무엇을 선택하시겠습니까?</button>
+        <button class="choice-btn" onclick="ask(6)"><span class="choice-num">6</span> 평생 헌신을 가능하게 한 원동력은 무엇입니까?</button>
+    </div>
+
+    <div id="question-layer" class="rpg-panel">
+        <div id="full-question-text" style="color: #fff;"></div>
+        <div class="click-hint">▼ 화면을 클릭하여 대화 시작</div>
+    </div>
+
+    <div id="dialogue-layer" class="rpg-panel">
+        <div id="text-area">
+            <span class="name-tag">[나이팅게일]</span>
+            <div id="dialogue-text">
+                안녕하세요.<br>
+                플로렌스 나이팅게일입니다.<br>
+                저에 대해 궁금한 점이 있으신가요?
+            </div>
+        </div>
+        <div id="btn-container">
+            <button id="talk-btn" onclick="openMenu(event)">💬 대화하기</button>
+            <button id="next-btn" onclick="nextPart(event)">▶ 다음</button>
+        </div>
+    </div>
+
+    <!-- 발표 종료 화면 -->
+    <div id="final-ending-layer">
+        <div class="ending-title">경청해주셔서 감사합니다</div>
+        <div class="ending-sub">플로렌스 나이팅게일 AI 인터뷰 프로젝트</div>
+        
+        <div class="team-members">
+            <span class="team-name">E조</span>
+            정수민&nbsp;&nbsp;김동하&nbsp;&nbsp;김지아&nbsp;&nbsp;이도경&nbsp;&nbsp;장소율&nbsp;&nbsp;이혜빈
+        </div>
+
+        <button id="restart-btn" onclick="location.reload()">처음으로 돌아가기</button>
+    </div>
+</div>
+
+<script>
+    const fullQuestions = {
+        1: "수천 명의 부상병 사이를 지날 때가 기억나시나요?<br>자신의 감각을 지배했던 가장 선명한 기억은 무엇인가요?",
+        2: "가족의 지지가 당신에게 어떤 영향을 주었습니까?", 
+        3: "전쟁이라는 극한 상황 속에서 환자의 생존율을 높이기 위해 ‘환경 개선’을 강조하셨는데,<br>현대의 무균 수술 환경에서는 간호사가 개입할 수 있는 핵심 변수가 무엇이라고 생각하나요?", 
+        4: "만약 당신이 21세기에 태어나 다시 램프를 들게 된다면,<br>당신의 그 날카로운 통찰력을 어떤 현대 기술과 결합하여 세상을 바꾸고 싶으신가요?",
+        5: "만약 환자가 임종 전 마지막 소원으로 '지저분하고 세균 가득한 거리 음식'을 먹고 싶어 한다면,<br>원칙을 지킬 것인가요? 환자의 행복을 택할 것인가요?", 
+        6: "평생을 병동의 어둠 속에서 보낼 수 있었던 당신만의 원동력은 무엇이었나요?" 
+    };
+
+    const answers = {
+        1: ["그 밤들의 공기를 잊을 수 없습니다.","수천 명의 신음이 잦아든 고요 속에서 제 감각을 지배한 건, 등불이 비추는 좁은 원 안의 '절박한 숨소리'였습니다.","제게 그 시간은 감상에 젖는 밤이 아니었습니다. <br> 제 머릿속은 그 어느 때보다 차갑고 치열했습니다.","병사들의 창백한 안색에서 영양 상태를 분석하고, 코끝을 찌르는 오염된 공기를 마시며 전염병의 경로를 추적했죠.","가장 선명한 기억은 저를 향해 쏟아지던 수천 개의 시선입니다.","그 무거운 침묵과 간절한 눈망울 속에서 저는 위로가 아닌, '반드시 이 시스템을 바꿔야 한다'는 냉철한 책임감을 읽었습니다."],
+        2: ["지지가 아니라 '처절한 전쟁'이 저를 만들었죠. <br> 약 10년 동안 집안 전체가 저 하나를 꺾으려고 달려들었으니까요.","상류층이었던 우리 가족에게 간호사는 하녀나 하는 천한 일이었습니다.","제가 간호사가 되겠다고 할 때마다 어머니와 언니는 기절하는 연기를 하며 저를 가두려 했어요.","하지만 그 끔찍한 구속이 저를 단련시켰습니다.","집안사람들의 감성적인 눈물 공격을 10년이나 버텨내니, 전쟁터에서 장군들이 호통치는 것쯤은 아무것도 아니더군요.","아버지가 가르쳐주신 통계학 지식도 결국 결혼 상대를 고르는 대신, 죽어가는 병사들을 살릴 데이터를 계산하는 무기가 되었습니다.","절 가두려 했던 가족이라는 벽을 허무는 과정이, 결국 제가 전쟁터의 낡은 시스템을 부수는 가장 완벽한 훈련이 된 셈입니다."],
+        3: ["기술이 눈부시게 발전했더군요. 하지만 무균실이 생명을 살리는 건 아닙니다. 그건 생명을 살리기 위한 가장 기초적인 무대일 뿐죠.","기계가 세균을 막고 수치를 읽어낼 때, 간호사는 그 너머에 있는 환자의 ‘생명력’이 잘 작동하고 있는지 살펴야 합니다.","제가 생각하는 현대 간호의 핵심 변수는 여전히 ‘전략적 관찰’입니다.","모니터가 혈압 수치를 찍어낼 때, 당신은 환자의 눈빛에 담긴 공포나 미세한 안색의 변화를 읽어내야 해요.","마음이 불안으로 가득 찬 환자에게는 제아무리 깨끗한 수술실도 진정한 치유의 공간이 될 수 없으니까요.","결국 기술이 닿지 않는 곳에서 환자가 스스로를 회복시킬 수 있도록 최적의 심리적, 물리적 상태를 만들어주는 것","그게 바로 시대를 초월한 간호의 본질입니다."],
+        4: ["저는 주저 없이 ‘빅데이터 인공지능'과 ’웨어러블 생체 센서'를 제 새로운 램프로 삼겠습니다.","제가 150년 전 종이 위에 피와 땀으로 그려냈던 '로즈 다이어그램'은 당시로서는 최선의 데이터 시각화였지만, 지금이라면 전 세계 환자들의 실시간 데이터를 분석해 전염병이 창궐하기 전 그 통로를 미리 차단했을 겁니다.","또한, 저는 밤새 복도를 걷는 대신 모든 환자의 손목에 감긴 센서를 통해 그들의 숨소리와 심박수를 한눈에 관찰할 것입니다.","제가 그토록 강조했던 '세밀한 관찰'이 기술을 통해 24시간 중단 없이 이뤄진다면, 간호사는 기계적인 체크에서 벗어나 환자의 영혼을 돌보는 '진정한 예술'에 더 집중할 수 있겠죠.","하지만 잊지 마십시오. 아무리 정교한 알고리즘이라도 환자의 뺨에 감도는 창백한 기운이나 그들의 눈에 담긴 미세한 절망까지 읽어낼 순 없습니다.","기술은 간호의 효율을 높여줄 뿐, 생명을 향한 ‘인간의 사명감'을 대신할 수는 없기 때문입니다.","저는 이 시대의 기술을 가장 차갑게 이용하되, 그 결과물은 따뜻하게 환자에게 전달할 것입니다."],
+        5: ["통계학자의 관점으로 냉정하게 말해볼까요?<br>임종을 코앞에 둔 환자에게 세균 수치를 따지는 건 수학적으로 아무런 의미가 없는 짓입니다.","99% 확률로 떠날 준비를 하는 영혼에게 고작 1%의 감염 위험을 경고하는 건 간호가 아니라 고문이죠.<br>저는 기꺼이 그 지저분하고 맛있는 길거리 음식을 가져다줄 겁니다.","원칙은 사람을 살리려고 만든 거지, 마지막 소원까지 뺏으라고 만든 게 아니니까요.","대신, 제 자존심이 있으니, 그 음식을 담는 접시만큼은 아주 뽀득뽀득하게 소독해서 건네주겠습니다.","\"자, 세균은 제가 다 잡았으니 당신은 그저 마지막 기쁨을 만끽하세요\"라고 쿨하게 말하면서 말이죠.","한 사람의 영혼이 평화롭게 떠날 수 있다면, 제 위생 수첩 한 페이지 정도는 기꺼이 찢어버릴 준비가 되어 있습니다."],
+        6: ["사람들은 저를 ‘천사’라 부르며 제 헌신이 그저 선한 마음에서 우러난 것이라 말합니다. 하지만 그것은 아름다운 오해일 뿐입니다.","저를 끝까지 지탱하게 한 원동력은 감상적인 동정심이 아니라, 간호라는 숭고한 예술에 대한 집념이었습니다.","간호는 예술입니다. 그리고 이 예술을 완성하기 위해서는 화가의 붓질이나 조각가 만큼이나 정교한 준비와 전적인 헌신이 필요합니다.","화가는 차가운 캔버스에 색을 입히고, 조각가는 죽어있는 대리석을 깎아 형상을 만듭니다.","우리 간호사들이 다루는 것은 무엇입니까?","그것은 고동치는 심장과 고통받는 영혼을 가진 '살아있는 인간의 생명'입니다. 죽어있는 대리석이나 차가운 캔버스가 아니라, 살아있는 인간의 생명을 다루는 일인데 어찌 대충할 수 있겠어요?","오히려 그 어떤 창작 활동보다도 더 엄격한 훈련과 전적인 헌신이 요구되는 법입니다.","그러니 당신이 지금 어떤 자리에 있든, 당신이 하는 일을 단순히 반복되는 노동으로 치부하지 마십시오. 그것을 당신만이 완성할 수 있는 '살아있는 예술'로 대하십시오.","당신의 노력이 단순한 기술을 넘어 영혼을 다하는 예술의 경지에 닿는 순간, 당신은 비로소 한 인간의 무너진 세상을 구원하는 진정한 힘을 갖게 될 것입니다.","그것이 바로 제가 등불을 들고 밤을 지새웠던 단 하나의 이유입니다."]
+    };
+
+    const container = document.getElementById('game-container');
+    const menuLayer = document.getElementById('menu-layer');
+    const questionLayer = document.getElementById('question-layer');
+    const dialogueLayer = document.getElementById('dialogue-layer');
+    const endingLayer = document.getElementById('final-ending-layer');
+    const talkBtn = document.getElementById('talk-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const textBox = document.getElementById('dialogue-text');
+    
+    const bgms = {
+        1: document.getElementById('bgm1'), 2: document.getElementById('bgm2'),
+        3: document.getElementById('bgm3'), 4: document.getElementById('bgm4'),
+        5: document.getElementById('bgm5'), 6: document.getElementById('bgm6'),
+        7: document.getElementById('bgm7')
+    };
+
+    const sfxChoice = document.getElementById('sfx-choice');
+    
+    let currentOption = 0;
+    let timer;
+    let isBGMStarted = false;
+    let isShowingQuestion = false;
+    let currentParts = [];
+    let partIndex = 0;
+
+    Object.values(bgms).forEach(b => { if(b) b.volume = 0.3; });
+    if(bgms[2]) bgms[2].volume = 0.4;
+    sfxChoice.volume = 0.5;
+
+    function playSfx() { sfxChoice.currentTime = 0; sfxChoice.play(); }
+
+    function handleGlobalClick() {
+        if (!isBGMStarted) { bgms[1].play().catch(() => {}); isBGMStarted = true; }
+        if (isShowingQuestion) { isShowingQuestion = false; startAnswer(); return; }
+        if (currentOption === 2 && container.style.backgroundImage.includes('good2.png') && !isShowingQuestion) {
+            container.style.backgroundImage = "url('good3.png')";
+        }
+    }
+
+    function openMenu(event) {
+        event.stopPropagation();
+        playSfx();
+        
+        if (talkBtn.classList.contains('end-btn')) {
+            showFinalEnding();
+            return;
+        }
+
+        Object.keys(bgms).forEach(key => { if(key != 1 && bgms[key]) { bgms[key].pause(); bgms[key].currentTime = 0; } });
+        bgms[1].play();
+        dialogueLayer.style.display = 'none';
+        questionLayer.style.display = 'none';
+        menuLayer.style.display = 'flex';
+        container.style.backgroundImage = "url('bg.png')";
+        currentOption = 0;
+    }
+
+    function ask(num) {
+        event.stopPropagation();
+        playSfx();
+        currentOption = num;
+        menuLayer.style.display = 'none';
+        dialogueLayer.style.display = 'none';
+        container.style.backgroundImage = "url('bg.png')";
+        document.getElementById('full-question-text').innerHTML = fullQuestions[num];
+        questionLayer.style.display = 'flex';
+        isShowingQuestion = true;
+    }
+
+    function startAnswer() {
+        questionLayer.style.display = 'none';
+        dialogueLayer.style.display = 'flex';
+        talkBtn.classList.remove('end-btn'); 
+        Object.values(bgms).forEach(b => { if(b) { b.pause(); b.currentTime = 0; } });
+
+        if (currentOption === 1) container.style.backgroundImage = "url('good1.png')";
+        else if (currentOption === 2) container.style.backgroundImage = "url('good2.png')";
+        else if (currentOption === 3) container.style.backgroundImage = "url('three.png')";
+        else if (currentOption === 4) container.style.backgroundImage = "url('four.png')"; 
+        else if (currentOption === 5) container.style.backgroundImage = "url('five.png')";
+        else if (currentOption === 6) container.style.backgroundImage = "url('seven.png')";
+        else container.style.backgroundImage = "url('bg.png')";
+
+        let targetBgmIndex = currentOption + 1; 
+        if(bgms[targetBgmIndex]) bgms[targetBgmIndex].play();
+
+        currentParts = answers[currentOption];
+        partIndex = 0;
+        typeDialogue(); 
+    }
+
+    function nextPart(event) {
+        event.stopPropagation();
+        playSfx();
+        partIndex++;
+        
+        if (currentOption === 4) {
+            if (partIndex === 1) container.style.backgroundImage = "url('four2.png')";
+            else if (partIndex === 2) container.style.backgroundImage = "url('four3.png')";
+            else if (partIndex === 4) container.style.backgroundImage = "url('four4.png')";
+        }
+        if (currentOption === 5) {
+            if (partIndex === 3) container.style.backgroundImage = "url('five2.png')"; 
+        }
+        typeDialogue();
+    }
+
+    function typeDialogue() {
+        let text = currentParts[partIndex];
+        let i = 0;
+        textBox.innerHTML = "";
+        talkBtn.style.display = 'none';
+        nextBtn.style.display = 'none';
+        if(timer) clearInterval(timer);
+        timer = setInterval(() => {
+            if (i < text.length) {
+                if (text[i] === '<') {
+                    let tagEnd = text.indexOf('>', i);
+                    if (tagEnd !== -1) { textBox.innerHTML += text.substring(i, tagEnd + 1); i = tagEnd + 1; return; }
+                }
+                textBox.innerHTML += text[i]; i++;
+            } else {
+                clearInterval(timer);
+                if (partIndex < currentParts.length - 1) nextBtn.style.display = 'block';
+                else { 
+                    if (currentOption === 6) {
+                        talkBtn.innerHTML = "🎬 발표 마치기";
+                        talkBtn.classList.add('end-btn');
+                    } else {
+                        talkBtn.innerHTML = "💬 다시 대화하기";
+                    }
+                    talkBtn.style.display = 'block'; 
+                }
+            }
+        }, 35);
+    }
+
+    function showFinalEnding() {
+        playSfx();
+        dialogueLayer.style.display = 'none';
+        
+        // 엔딩 레이어 표시
+        endingLayer.style.opacity = '1';
+        endingLayer.style.pointerEvents = 'auto'; 
+        
+        // 배경 밝기를 70%로 상향 조정 (가독성 개선)
+        container.style.filter = "grayscale(30%) brightness(70%)"; 
+    }
+</script>
+
+</body>
+</html>
